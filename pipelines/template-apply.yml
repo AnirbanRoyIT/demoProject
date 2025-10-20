@@ -1,0 +1,18 @@
+parameters:
+  workingDirectory: ''
+  environmentServiceNameAzureRM: ''
+  terraformVersion: '1.12.2'
+
+steps:
+  - task: TerraformInstaller@1
+    displayName: 'Install Terraform'
+    inputs:
+      terraformVersion: ${{ parameters.terraformVersion }}
+      
+  - task: TerraformTask@5
+    displayName: 'Terraform Apply'
+    inputs:
+      command: apply
+      workingDirectory: ${{ parameters.workingDirectory }}
+      commandOptions: '--auto-approve'
+      environmentServiceNameAzureRM: ${{ parameters.environmentServiceNameAzureRM }}

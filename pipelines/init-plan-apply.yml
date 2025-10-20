@@ -1,0 +1,38 @@
+trigger:
+  - none
+
+pool:
+  name: keyreplypool
+
+stages:
+  - stage: TerraformInitAndPlan
+    displayName: 'Terraform Init and Plan'
+    jobs:
+      - job: InitAndPlanJob
+        steps:
+          - template: template-init-plan.yml
+            parameters:
+              terraformVersion: '1.12.2'
+              workingDirectory: '$(Build.SourcesDirectory)/key-reply/terraform'
+              backendServiceArm: 'keySPN'
+              backendAzureRmResourceGroupName: 'tfstate'
+              backendAzureRmStorageAccountName: 'terraformx123'
+              backendAzureRmContainerName: 'terraform'
+              backendAzureRmKey: 'terraform1.tfstate'
+              environmentServiceNameAzureRM: 'keySPN'
+
+  - stage: TerraformApply
+    displayName: 'Terraform Apply'
+    dependsOn: TerraformInitAndPlan
+    jobs:
+      - deployment: DeployToEnv
+        environment: 'ProdEnv'
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - template: template-apply.yml
+                  parameters:
+                    terraformVersion: '1.12.2'
+                    workingDirectory: '$(Build.SourcesDirectory)/key-reply/terraform'
+                    environmentServiceNameAzureRM: 'keySPN'

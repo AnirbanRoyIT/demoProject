@@ -1,0 +1,46 @@
+parameters:
+  terraformVersion: '1.12.2'
+  workingDirectory: ''
+  backendServiceArm: ''
+  backendAzureRmResourceGroupName: ''
+  backendAzureRmStorageAccountName: ''
+  backendAzureRmContainerName: ''
+  backendAzureRmKey: ''
+  environmentServiceNameAzureRM: ''
+
+steps:
+  - task: TerraformInstaller@1
+    displayName: 'Install Terraform'
+    inputs:
+      terraformVersion: ${{ parameters.terraformVersion }}
+
+  - task: TerraformTask@5
+    displayName: 'Terraform Init'
+    inputs:
+      provider: 'azurerm'
+      command: 'init'
+      workingDirectory: ${{ parameters.workingDirectory }}
+      backendServiceArm: ${{ parameters.backendServiceArm }}
+      backendAzureRmResourceGroupName: ${{ parameters.backendAzureRmResourceGroupName }}
+      backendAzureRmStorageAccountName: ${{ parameters.backendAzureRmStorageAccountName }}
+      backendAzureRmContainerName: ${{ parameters.backendAzureRmContainerName }}
+      backendAzureRmKey: ${{ parameters.backendAzureRmKey }}
+
+  - task: TerraformTask@5
+    displayName: 'Terraform Plan'
+    inputs:
+      command: 'plan'
+      workingDirectory: ${{ parameters.workingDirectory }}
+      commandOptions: '-out=tfplan.out'
+      environmentServiceNameAzureRM: ${{ parameters.environmentServiceNameAzureRM }}
+
+  - script: |
+      terraform show tfplan.out > tfplan.txt
+    displayName: 'Convert tfplan.out to tfplan.txt'
+    workingDirectory: ${{ parameters.workingDirectory }}
+
+  - task: PublishPipelineArtifact@1
+    displayName: 'Publish tfplan Artifact'
+    inputs:
+      artifactName: 'tfplan'
+      targetPath: '${{ parameters.workingDirectory }}/tfplan.txt'
